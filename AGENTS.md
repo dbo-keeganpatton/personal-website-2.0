@@ -1,0 +1,80 @@
+# AGENTS.md
+
+Guide for AI agents (and humans) picking up work on Keegan Patton's personal site (https://keeganpatton.dev).
+Keep this file current: if you change structure, tooling or conventions, update it in the same change.
+
+## What this is
+A small Next.js site: a one-page résumé/portfolio (`/`), a markdown blog (`/blog`, `/blog/[slug]`), an RSS feed, sitemap/robots,
+and a contact-form API that sends email. Dark theme, emerald accents, mono labels. No database, no CMS: posts are files.
+
+## Stack
+- Next.js 16 (App Router, Turbopack), React 19, TypeScript (strict), Tailwind CSS 4 (via `@tailwindcss/postcss`).
+- Blog: `gray-matter` (front matter) + `remark` + `remark-html`. Contact form: `react-hook-form` + `nodemailer`.
+- Output mode `standalone` (`next.config.ts`), shipped as a Docker image to Heroku (container stack) by GitHub Actions on push to `main`.
+- Dev environment: a Nix flake exists (`flake.nix`) but is a stub; just use Node 20 + npm. `package-lock.json` is committed.
+
+## Commands
+```bash
+npm install
+npm run dev      # next dev --turbopack, http://localhost:3000
+npm run build    # next build --turbopack (also type-checks); must pass before merging
+npm run lint     # eslint (next core-web-vitals + typescript); must pass
+npm start        # serve the production build
+```
+There is no test suite. Verification = `npm run lint` + `npm run build` + eyeballing the page in `npm run dev`.
+
+## Layout
+| Path | Purpose |
+|---|---|
+| `app/page.tsx` | Home: sticky `Sidebar` (left) + `Jobs` and `Projects` (right) |
+| `app/blog/page.tsx` | Blog index (lists `getAllPosts()`) |
+| `app/blog/[slug]/page.tsx` | Post page: static params + metadata (OpenGraph article) from front matter; renders HTML inside `.prose-blog` |
+| `app/feed.xml/route.ts`, `app/sitemap.ts`, `app/robots.ts` | RSS, sitemap, robots; both feed and sitemap are generated from `getAllPosts()`; base URL is hard-coded `https://keeganpatton.dev` |
+| `app/api/email/route.tsx` | Contact form endpoint: validation, length caps, in-memory rate limit (5/hr/IP), nodemailer. Env: `APPEMAIL`, `APPPASSWORD` (never commit) |
+| `app/layout.tsx`, `app/globals.css` | Root layout/metadata; global styles incl. `.prose-blog` typography for posts |
+| `components/` | `Sidebar`, `Jobs`, `Projects` + `Project1..5` (modal content), `ProjectModal`, `EmailModal`, `CursorGlow`, `ScrollReveal` |
+| `posts/*.md` | Blog posts. Filename = slug |
+| `public/blog/<slug>/` | Images for a post, referenced as `/blog/<slug>/file.ext` |
+| `public/` (root) | Images used by project modals, fonts (`public/fonts`) |
+| `utils/posts.ts` | Post loading (`getAllPosts`, `getPost`); `utils/send-email.tsx` client-side fetch wrapper |
+| `Dockerfile`, `.github/workflows/deploy.yml` | Build image, push to Heroku registry, release. Deploys on every push to `main` |
+
+## Writing a blog post
+1. Create `posts/<slug>.md` with front matter:
+   ```yaml
+   ---
+   title: "Title"
+   date: "YYYY-MM-DD"          # string; posts are sorted newest-first by string comparison
+   description: "One sentence" # used for meta/OG/RSS; optional but please set it
+   tags: ["tag", "another"]
+   ---
+   ```
+2. Body is Markdown, rendered by plain `remark` + `remark-html` (no GFM): **no tables, no task lists, no strikethrough, no raw HTML/JSX.**
+   Use `##` headings (the page already renders the title as `<h1>`), lists, blockquotes, fenced code, links, images.
+3. Images go in `public/blog/<slug>/` and are referenced as `![alt](/blog/<slug>/name.png)`. Style (border, radius, spacing) comes from `.prose-blog img`.
+   Keep files reasonable in size and always write meaningful alt text.
+4. Voice of existing posts (`posts/honda-afford.md`): first person, casual, story-driven, honest about mistakes, short sections with punchy headings.
+5. Check with `npm run dev` (`/blog` and `/blog/<slug>`), then `npm run build`.
+
+Existing posts: `hello-universe` (intro), `honda-afford` (car repair), `development-factory` (game dev log: the factory concept + Shuv-It & Co.).
+
+## Conventions
+- 4-space indentation, mostly no semicolons (match the surrounding file), single quotes, `@/` import alias.
+- Server components by default; add `'use client'` only when needed (state, effects, handlers).
+- Styling is Tailwind utility classes inline; shared prose styles live in `globals.css`. Palette: slate text, emerald accents, `font-mono` small uppercase labels.
+- Accessibility matters: skip link exists in the layout, keep `aria-hidden` on decorative glyphs, keep alt text, preserve focus styles.
+- Keep dependencies minimal; don't add one without a reason.
+- Never commit secrets (`.env*`, app passwords). Contact-email credentials are Heroku config vars.
+- Commit style so far: short lowercase messages. Deploy happens on push to `main`, so treat `main` as production.
+
+## Known quirks / gotchas
+- `README.md` is a placeholder; this file is the real orientation doc.
+- The Dockerfile copies only `package.json` before `npm install` (not the lockfile), so production installs can drift from `package-lock.json`.
+- The rate limiter is in-memory (resets on dyno restart, not shared across instances).
+- Post `date` is parsed with `new Date(...)` and displayed in UTC; use ISO `YYYY-MM-DD`.
+- `posts.ts` throws if `posts/` is missing or a slug file doesn't exist; there is no draft mechanism (any `.md` in `posts/` is published on deploy).
+  To hold back a draft, keep it on a branch or outside `posts/`.
+
+## Related work (outside this repo)
+Keegan runs a local "game factory" (`~/Dev/factories/game_factory`, private) that produces games with agents; the dev log post
+`development-factory` is about it. Do not link or leak private repo details beyond what the post already says.

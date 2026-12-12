@@ -1,14 +1,14 @@
 ---
 title: "Development Factory"
 date: "2026-12-05"
-description: "Notes on building a pipeline where agents make small games and a score decides if they're any good, plus where its current project, a skate shop sim, stands today."
-tags: ["gamedev", "agent engineering", "devlog", "software factory"]
+description: "Agentic Development"
+tags: ["agent engineering", "devlog", "software factory"]
 ---
 
 ## Software Factory
 Recently I have been focused on refining my development workflow to align with the ever-changing world of agentic engineering. I have heard of the concept of a "software factory" for some time, and I am admittedly late to the party when it comes to implementing this type of workflow. However, I wanted to test the waters, gauge the effort, maintenance and manual review needed to scaffold such a factory, and examine the quality of the outputs. The first thing I tested was a game factory. Nothing crazy, just simple Godot games, but meaningfully complex enough to stress the factory.
 
-## Why, and What?
+## Build Without Trust 
 The most important part of the factory revolves around a single idea: **output quality is measured, not asserted.** When an agent says "done, all good!", it counts for nothing. A number does.
 
 Every game goes through the same pipeline:
@@ -51,7 +51,7 @@ It now covers 14 people, each with front, back and side views.
 
 It's visibly imperfect. The second kid's orange beanie reads like a hard hat, and side-view walking legs look off. Writing a style guide first and making every art module obey it was the biggest win: shared palettes and outline rules make new assets look like they belong together.
 
-## Where it stands today
+## Baseline 
 The game boots, walks you around the shop, opens a ledger for ordering stock, and has a pause menu with orders, prices, team, quests, log and save tabs. The price screen even shows the fair price and when customers will walk away.
 
 ![The prices tab: cost, reference price, your price and margin per item](/blog/shuvit/prices.png)

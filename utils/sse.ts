@@ -1,32 +1,51 @@
 export type SseEvent = { event: string; data: string }
 
+const MAX_BUFFER_CHARS = 1_000_000
+
 /**
  * Incremental Server-Sent Events parser. Feed it decoded text chunks as they
  * arrive; it returns the events completed by that chunk. Handles events split
- * across chunks and \r\n / \r / \n line endings.
+ * across chunks and \r\n / \r / \n line endings. Throws if a single event grows
+ * beyond ~1 MB without completing (the buffer is discarded first).
  */
 export function createSseParser() {
+    // `buffer` only ever holds normalised text (\n endings); a trailing \r from the
+    // previous chunk is kept separately because it may be the first half of \r\n.
     let buffer = ''
+    let heldCr = false
 
     function feed(chunk: string): SseEvent[] {
-        buffer += chunk
-        // A trailing \r may be the first half of \r\n; hold it back until more arrives.
-        let held = ''
-        if (buffer.endsWith('\r')) {
-            held = '\r'
-            buffer = buffer.slice(0, -1)
+        let incoming = chunk
+        if (heldCr) {
+            incoming = '\r' + incoming
+            heldCr = false
         }
-        buffer = buffer.replace(/\r\n|\r/g, '\n')
+        if (incoming.endsWith('\r')) {
+            heldCr = true
+            incoming = incoming.slice(0, -1)
+        }
+        incoming = incoming.replace(/\r\n|\r/g, '\n')
+
+        // Only look for the delimiter in the new text (plus one char of overlap).
+        const scanFrom = Math.max(0, buffer.length - 1)
+        buffer += incoming
 
         const events: SseEvent[] = []
-        let idx: number
-        while ((idx = buffer.indexOf('\n\n')) !== -1) {
-            const block = buffer.slice(0, idx)
-            buffer = buffer.slice(idx + 2)
-            const parsed = parseBlock(block)
+        let start = 0
+        let idx = buffer.indexOf('\n\n', scanFrom)
+        while (idx !== -1) {
+            const parsed = parseBlock(buffer.slice(start, idx))
             if (parsed) events.push(parsed)
+            start = idx + 2
+            idx = buffer.indexOf('\n\n', start)
         }
-        buffer += held
+        if (start > 0) buffer = buffer.slice(start)
+
+        if (buffer.length > MAX_BUFFER_CHARS) {
+            buffer = ''
+            heldCr = false
+            throw new Error('SSE event exceeded the maximum size')
+        }
         return events
     }
 

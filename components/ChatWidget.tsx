@@ -7,6 +7,7 @@ type Message = { id: number; role: 'user' | 'assistant'; text: string }
 const MAX_LENGTH = 1000
 const UNAVAILABLE_TEXT =
     'The assistant is unavailable right now. You can still reach Keegan through the contact form.'
+const CUT_OFF_TEXT = 'The response was cut off. You can ask again.'
 const RATE_LIMITED_TEXT = 'Too many messages, try again in a bit.'
 
 const STATUS_LABELS: Record<string, string> = {
@@ -51,10 +52,9 @@ function ChatPanel() {
     const nextId = useRef(1)
     const wasOpen = useRef(false)
 
-    const close = useCallback(() => {
-        abortRef.current?.abort()
-        setOpen(false)
-    }, [])
+    // Closing the panel does NOT abort an in-flight request: the component stays mounted, so the answer keeps
+    // arriving into state and is there when the panel reopens. Only unmount aborts.
+    const close = useCallback(() => setOpen(false), [])
 
     // Focus into the panel on open, back to the button on close.
     useEffect(() => {
@@ -62,16 +62,6 @@ function ChatPanel() {
         else if (wasOpen.current) buttonRef.current?.focus()
         wasOpen.current = open
     }, [open])
-
-    // Esc closes while the panel is open.
-    useEffect(() => {
-        if (!open) return
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') close()
-        }
-        document.addEventListener('keydown', onKey)
-        return () => document.removeEventListener('keydown', onKey)
-    }, [open, close])
 
     // Cancel any in-flight request on unmount.
     useEffect(() => () => abortRef.current?.abort(), [])
@@ -100,6 +90,14 @@ function ChatPanel() {
         let started = false
         let reply = ''
 
+        // Request failed before any answer text: drop the unanswered bubble and give the text back
+        // (only if the visitor hasn't typed something new meanwhile).
+        const failEarly = (message: string) => {
+            setError(message)
+            setMessages(m => m.filter(x => x.id !== userMsg.id))
+            setInput(cur => (cur === '' ? text : cur))
+        }
+
         const appendReply = (chunk: string) => {
             reply += chunk
             setMessages(m => {
@@ -118,11 +116,11 @@ function ChatPanel() {
                 signal: controller.signal,
             })
             if (res.status === 429) {
-                setError(RATE_LIMITED_TEXT)
+                failEarly(RATE_LIMITED_TEXT)
                 return
             }
             if (!res.ok || !res.body) {
-                setError(UNAVAILABLE_TEXT)
+                failEarly(UNAVAILABLE_TEXT)
                 return
             }
 
@@ -160,12 +158,17 @@ function ChatPanel() {
                     handle(ev.event, ev.data)
                 }
             }
-            // Stream ended after some deltas but without `done`: keep what we have and show nothing extra;
+            // Stream ended without `done`: keep any partial text and say it was cut off.
             // `finally` below always resets busy/status, so the UI never stays stuck.
-            if (!finished && !started) setError(UNAVAILABLE_TEXT)
+            if (!finished) {
+                if (started) setError(CUT_OFF_TEXT)
+                else failEarly(UNAVAILABLE_TEXT)
+            }
         } catch {
             if (controller.signal.aborted) return
-            setError(UNAVAILABLE_TEXT)
+            // Network error, or the parser rejected an oversized event.
+            if (started) setError(CUT_OFF_TEXT)
+            else failEarly(UNAVAILABLE_TEXT)
         } finally {
             if (abortRef.current === controller) abortRef.current = null
             setStatus(null)
@@ -175,14 +178,27 @@ function ChatPanel() {
 
     return (
         <div className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6">
+            {/* Outside the panel so the single final-answer announcement still happens if the panel is closed. */}
+            <div aria-live="polite" className="sr-only">
+                {announcement}
+            </div>
             {open && (
                 <div
                     ref={panelRef}
+                    id="chat-panel"
                     role="dialog"
+                    onKeyDown={e => {
+                        // Only react when focus is inside the panel, and keep Esc away from the site's other modals.
+                        if (e.key === 'Escape' && panelRef.current?.contains(document.activeElement)) {
+                            e.preventDefault()
+                            e.stopPropagation()
+                            close()
+                        }
+                    }}
                     aria-label="Chat with Keegan's AI assistant"
                     className="flex max-h-[min(36rem,calc(100dvh-6rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-slate-700 bg-slate-900 shadow-xl shadow-black/40 sm:w-[380px]"
                 >
-                    <div className="flex items-center justify-between border-b border-slate-700 px-4 py-3">
+                    <div className="flex items-center justify-between border-b border-slate-700 py-1 pr-1 pl-4">
                         <h2 className="font-mono text-xs font-semibold tracking-widest text-emerald-300 uppercase">
                             Ask about Keegan
                         </h2>
@@ -190,7 +206,7 @@ function ChatPanel() {
                             type="button"
                             onClick={close}
                             aria-label="Close chat"
-                            className="rounded px-2 text-slate-400 hover:text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                            className="flex min-h-11 min-w-11 items-center justify-center rounded text-xl text-slate-400 hover:text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
                         >
                             <span aria-hidden="true">&times;</span>
                         </button>
@@ -207,7 +223,7 @@ function ChatPanel() {
                         className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
                     >
                         {messages.length === 0 && (
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-slate-400">
                                 Ask about Keegan&apos;s experience, projects, or writing.
                             </p>
                         )}
@@ -238,10 +254,6 @@ function ChatPanel() {
                         {status}
                     </div>
 
-                    <div aria-live="polite" className="sr-only">
-                        {announcement}
-                    </div>
-
                     <form
                         onSubmit={e => {
                             e.preventDefault()
@@ -258,7 +270,12 @@ function ChatPanel() {
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             onKeyDown={e => {
-                                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                if (
+                                    e.key === 'Enter' &&
+                                    !e.shiftKey &&
+                                    !e.nativeEvent.isComposing &&
+                                    e.nativeEvent.keyCode !== 229
+                                ) {
                                     e.preventDefault()
                                     void send()
                                 }
@@ -266,12 +283,12 @@ function ChatPanel() {
                             maxLength={MAX_LENGTH}
                             rows={2}
                             placeholder="Ask a question..."
-                            className="min-h-[2.75rem] flex-1 resize-none rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300"
+                            className="min-h-[2.75rem] flex-1 resize-none rounded border border-slate-700 bg-slate-950 px-3 py-2 text-base text-slate-100 placeholder:text-slate-400 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-300"
                         />
                         <button
                             type="submit"
                             disabled={busy || !input.trim()}
-                            className="rounded border border-emerald-400/40 px-3 py-2 font-mono text-xs tracking-widest text-emerald-300 uppercase hover:bg-emerald-400/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="min-h-11 min-w-11 rounded border border-emerald-400/40 px-3 py-2 font-mono text-xs tracking-widest text-emerald-300 uppercase hover:bg-emerald-400/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             Send
                         </button>
@@ -284,6 +301,7 @@ function ChatPanel() {
                 type="button"
                 onClick={() => (open ? close() : setOpen(true))}
                 aria-expanded={open}
+                aria-controls="chat-panel"
                 className="rounded-full border border-emerald-400/50 bg-slate-900 px-4 py-3 font-mono text-xs tracking-widest text-emerald-300 uppercase shadow-lg shadow-black/40 transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 motion-reduce:transition-none"
             >
                 {open ? 'Close chat' : 'Ask AI'}

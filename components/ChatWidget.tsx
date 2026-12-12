@@ -16,13 +16,32 @@ const STATUS_LABELS: Record<string, string> = {
     reviewing: 'reviewing...',
 }
 
+// Feature flag: render nothing until the server says the agent service is configured.
 export default function ChatWidget() {
+    const [enabled, setEnabled] = useState(false)
+
+    useEffect(() => {
+        const controller = new AbortController()
+        fetch('/api/chat', { cache: 'no-store', signal: controller.signal })
+            .then(res => (res.ok ? res.json() : null))
+            .then((data: unknown) => {
+                if ((data as { enabled?: unknown } | null)?.enabled === true) setEnabled(true)
+            })
+            .catch(() => {})
+        return () => controller.abort()
+    }, [])
+
+    return enabled ? <ChatPanel /> : null
+}
+
+function ChatPanel() {
     const [open, setOpen] = useState(false)
     const [messages, setMessages] = useState<Message[]>([])
     const [input, setInput] = useState('')
     const [busy, setBusy] = useState(false)
     const [status, setStatus] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
+    const [announcement, setAnnouncement] = useState('')
 
     const buttonRef = useRef<HTMLButtonElement>(null)
     const panelRef = useRef<HTMLDivElement>(null)
@@ -73,13 +92,16 @@ export default function ChatWidget() {
         setInput('')
         setError(null)
         setStatus(null)
+        setAnnouncement('')
         setBusy(true)
 
         const controller = new AbortController()
         abortRef.current = controller
         let started = false
+        let reply = ''
 
         const appendReply = (chunk: string) => {
+            reply += chunk
             setMessages(m => {
                 if (m.some(x => x.id === replyId)) {
                     return m.map(x => (x.id === replyId ? { ...x, text: x.text + chunk } : x))
@@ -126,6 +148,8 @@ export default function ChatWidget() {
                 } else if (event === 'done') {
                     finished = true
                     setStatus(null)
+                    // Announce the full answer to assistive tech exactly once.
+                    setAnnouncement(reply)
                 }
             }
 
@@ -136,6 +160,8 @@ export default function ChatWidget() {
                     handle(ev.event, ev.data)
                 }
             }
+            // Stream ended after some deltas but without `done`: keep what we have and show nothing extra;
+            // `finally` below always resets busy/status, so the UI never stays stuck.
             if (!finished && !started) setError(UNAVAILABLE_TEXT)
         } catch {
             if (controller.signal.aborted) return
@@ -178,7 +204,6 @@ export default function ChatWidget() {
 
                     <div
                         ref={listRef}
-                        aria-live="polite"
                         className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
                     >
                         {messages.length === 0 && (
@@ -199,16 +224,22 @@ export default function ChatWidget() {
                                 {m.text}
                             </div>
                         ))}
-                        {status && (
-                            <p className="self-start font-mono text-xs tracking-widest text-emerald-300 uppercase">
-                                {status}
-                            </p>
-                        )}
                         {error && (
                             <p role="alert" className="self-start text-sm text-amber-300">
                                 {error}
                             </p>
                         )}
+                    </div>
+
+                    <div
+                        role="status"
+                        className="min-h-5 px-4 font-mono text-xs tracking-widest text-emerald-300 uppercase"
+                    >
+                        {status}
+                    </div>
+
+                    <div aria-live="polite" className="sr-only">
+                        {announcement}
                     </div>
 
                     <form

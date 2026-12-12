@@ -1,6 +1,5 @@
 import './globals.css'
 import type { Metadata } from 'next'
-import { connection } from 'next/server'
 import CursorGlow from '@/components/CursorGlow'
 import ChatWidget from '@/components/ChatWidget'
 
@@ -32,12 +31,7 @@ export const metadata: Metadata = {
     },
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-    // Feature flag: the chat widget only exists when the agent service is configured.
-    // connection() opts into per-request rendering so the env vars are read at runtime (Heroku config vars
-    // are not present during the Docker build), not frozen into prerendered HTML.
-    await connection()
-    const chatEnabled = Boolean(process.env.AGENT_SERVICE_URL && process.env.AGENT_SERVICE_KEY)
+export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="en">
             <body>
@@ -49,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </a>
                 <CursorGlow />
                 {children}
-                {chatEnabled && <ChatWidget />}
+                <ChatWidget />
             </body>
         </html>
     )

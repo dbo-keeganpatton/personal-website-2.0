@@ -35,6 +35,12 @@ function rateLimited(ip: string): number {
     return 0
 }
 
+// Feature-flag probe for the widget. Never contacts the agent service or reveals its URL/key.
+export async function GET() {
+    const enabled = Boolean(process.env.AGENT_SERVICE_URL && process.env.AGENT_SERVICE_KEY)
+    return NextResponse.json({ enabled }, { headers: { 'Cache-Control': 'no-store' } })
+}
+
 function unavailable(): NextResponse {
     return NextResponse.json(UNAVAILABLE, { status: 503, headers: { 'Cache-Control': 'no-store' } })
 }

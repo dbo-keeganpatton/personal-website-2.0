@@ -1,6 +1,7 @@
 import './globals.css'
 import type { Metadata } from 'next'
 import CursorGlow from '@/components/CursorGlow'
+import ChatWidget from '@/components/ChatWidget'
 
 export const metadata: Metadata = {
     metadataBase: new URL('https://keeganpatton.dev'),
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </a>
                 <CursorGlow />
                 {children}
+                <ChatWidget />
             </body>
         </html>
     )

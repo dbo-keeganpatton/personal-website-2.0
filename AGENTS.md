@@ -31,9 +31,9 @@ There is no test suite. Verification = `npm run lint` + `npm run build` + eyebal
 | `app/blog/[slug]/page.tsx` | Post page: static params + metadata (OpenGraph article) from front matter; renders HTML inside `.prose-blog` |
 | `app/feed.xml/route.ts`, `app/sitemap.ts`, `app/robots.ts` | RSS, sitemap, robots; both feed and sitemap are generated from `getAllPosts()`; base URL is hard-coded `https://keeganpatton.dev` |
 | `app/api/email/route.tsx` | Contact form endpoint: validation, length caps, in-memory rate limit (5/hr/IP), nodemailer. Env: `APPEMAIL`, `APPPASSWORD` (never commit) |
-| `app/api/chat/route.ts` | Chat proxy: validates `{message}` (1..1000), in-memory rate limit (20/hr/IP), forwards to the agent service (`AGENT_SERVICE_URL`/`/v1/chat`, Bearer key, `X-Client-IP`, cookie `agent_session` as `session`), streams the SSE body through, 60s upstream timeout. Upstream 429 passes through; everything else -> friendly 503. Never logs message text/answers. Contract: `agent_engineering_testing/docs/api-contract.md` |
-| `app/layout.tsx`, `app/globals.css` | Root layout/metadata (mounts `ChatWidget` only when the agent env vars are set); global styles incl. `.prose-blog` typography for posts |
-| `components/` | `Sidebar`, `Jobs`, `Projects` + `Project1..5` (modal content), `ProjectModal`, `EmailModal`, `CursorGlow`, `ScrollReveal`, `ChatWidget` (floating AI chat panel; client component, plain-text rendering, manual SSE parsing) |
+| `app/api/chat/route.ts` | Chat proxy (`GET` = feature-flag probe; `POST` = chat): validates `{message}` (1..1000), in-memory rate limit (20/hr/IP), forwards to the agent service (`AGENT_SERVICE_URL`/`/v1/chat`, Bearer key, `X-Client-IP`, cookie `agent_session` as `session`), streams the SSE body through, 60s upstream timeout. Upstream 429 passes through; everything else -> friendly 503. Never logs message text/answers. Contract: `agent_engineering_testing/docs/api-contract.md` |
+| `app/layout.tsx`, `app/globals.css` | Root layout/metadata (mounts `ChatWidget`, which self-disables via `GET /api/chat`); global styles incl. `.prose-blog` typography for posts |
+| `components/` | `Sidebar`, `Jobs`, `Projects` + `Project1..5` (modal content), `ProjectModal`, `EmailModal`, `CursorGlow`, `ScrollReveal`, `ChatWidget` (floating AI chat panel; client component, plain-text rendering, manual SSE parsing; final answer announced once via an sr-only live region, not streamed) |
 | `posts/*.md` | Blog posts. Filename = slug |
 | `public/blog/<slug>/` | Images for a post, referenced as `/blog/<slug>/file.ext` |
 | `public/` (root) | Images used by project modals, fonts (`public/fonts`) |
@@ -72,8 +72,10 @@ Existing posts: `hello-universe` (intro), `honda-afford` (car repair), `developm
 - `README.md` is a placeholder; this file is the real orientation doc.
 - The Dockerfile copies only `package.json` before `npm install` (not the lockfile), so production installs can drift from `package-lock.json`.
 - The rate limiters (email and chat) are in-memory (reset on dyno restart, not shared across instances).
-- Chat feature flag: if `AGENT_SERVICE_URL` or `AGENT_SERVICE_KEY` is unset, no widget is rendered and `/api/chat` returns 503 `unavailable`.
-  The layout calls `await connection()` so the env is read per request (config vars don't exist at Docker build time); the cost is that every page is server-rendered on demand rather than prerendered.
+- Chat feature flag: `ChatWidget` is mounted unconditionally in the layout, so pages stay prerendered/static. On mount it does one same-origin `GET /api/chat`
+  (`{ enabled }`, `no-store`; true only when `AGENT_SERVICE_URL` and `AGENT_SERVICE_KEY` are both set; never contacts the agent service) and renders nothing unless `enabled: true`.
+  With the vars unset, `POST /api/chat` returns 503 `unavailable`. Tradeoff: the small widget bundle ships to every visitor and each page load costs one tiny GET, in exchange for static pages.
+  Don't read these env vars in the layout or call `connection()`/`force-dynamic` there: that makes every page (including blog posts, which run remark) render per request.
 - `/api/chat` takes the LAST `X-Forwarded-For` entry as the client IP (Heroku's router appends the real address; earlier entries are client-supplied). `/api/email` still takes the first (spoofable) entry.
 - Chat never logs message text or answers; only outcome/status/latency. Keep it that way.
 - Post `date` is parsed with `new Date(...)` and displayed in UTC; use ISO `YYYY-MM-DD`.

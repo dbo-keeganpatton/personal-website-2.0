@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createSseParser } from '@/utils/sse'
 
 type Message = { id: number; role: 'user' | 'assistant'; text: string }
@@ -35,6 +35,34 @@ export default function ChatWidget() {
     return enabled ? <ChatPanel /> : null
 }
 
+// iOS keeps the layout viewport the same size when the keyboard opens and shifts the *visual* viewport instead, so a
+// fixed-position panel anchored to the bottom ends up under the keyboard. While the panel is open, track the visual
+// viewport so it can sit above the keyboard and shrink to the space that is left.
+function subscribeViewport(onChange: () => void) {
+    const vv = window.visualViewport
+    vv?.addEventListener('resize', onChange)
+    vv?.addEventListener('scroll', onChange)
+    return () => {
+        vv?.removeEventListener('resize', onChange)
+        vv?.removeEventListener('scroll', onChange)
+    }
+}
+
+// A string snapshot ("height,inset") so React can compare it by value.
+function viewportSnapshot() {
+    const vv = window.visualViewport
+    if (!vv) return ''
+    const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
+    return `${Math.round(vv.height)},${inset}`
+}
+
+function useVisualViewport(active: boolean) {
+    const snap = useSyncExternalStore(subscribeViewport, viewportSnapshot, () => '')
+    if (!active || !snap) return null
+    const [height, inset] = snap.split(',').map(Number)
+    return { height, inset }
+}
+
 function ChatPanel() {
     const [open, setOpen] = useState(false)
     const [messages, setMessages] = useState<Message[]>([])
@@ -51,6 +79,7 @@ function ChatPanel() {
     const abortRef = useRef<AbortController | null>(null)
     const nextId = useRef(1)
     const wasOpen = useRef(false)
+    const viewport = useVisualViewport(open)
 
     // Closing the panel does NOT abort an in-flight request: the component stays mounted, so the answer keeps
     // arriving into state and is there when the panel reopens. Only unmount aborts.
@@ -177,7 +206,14 @@ function ChatPanel() {
     }
 
     return (
-        <div className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6">
+        <div
+            style={
+                viewport
+                    ? ({ '--kb': `${viewport.inset}px`, '--vvh': `${viewport.height}px` } as React.CSSProperties)
+                    : undefined
+            }
+            className="fixed right-4 bottom-[calc(1rem+var(--kb,0px))] z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-[calc(1.5rem+var(--kb,0px))]"
+        >
             {/* Outside the panel so the single final-answer announcement still happens if the panel is closed. */}
             <div aria-live="polite" className="sr-only">
                 {announcement}
@@ -196,7 +232,7 @@ function ChatPanel() {
                         }
                     }}
                     aria-label="Chat with Keegan's AI assistant"
-                    className="flex max-h-[min(36rem,calc(100dvh-6rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-slate-700 bg-slate-900 shadow-xl shadow-black/40 sm:w-[380px]"
+                    className="flex max-h-[min(36rem,calc(var(--vvh,100dvh)-6rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-slate-700 bg-slate-900 shadow-xl shadow-black/40 sm:w-[380px]"
                 >
                     <div className="flex items-center justify-between border-b border-slate-700 py-1 pr-1 pl-4">
                         <h2 className="font-mono text-xs font-semibold tracking-widest text-emerald-300 uppercase">
@@ -220,7 +256,7 @@ function ChatPanel() {
 
                     <div
                         ref={listRef}
-                        className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
+                        className="flex min-h-16 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 sm:min-h-40"
                     >
                         {messages.length === 0 && (
                             <p className="text-sm text-slate-400">

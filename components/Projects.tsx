@@ -7,8 +7,10 @@ import Project2Content from './Project2'
 import Project3Content from './Project3'
 import Project4Content from './Project4'
 import Project5Content from './Project5'
+import Project6Content from './Project6'
+import Project7Content from './Project7'
 
-type ProjectId = 1 | 2 | 3 | 4 | 5
+type ProjectId = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
 const modalMap: Record<ProjectId, React.ComponentType> = {
     1: Project1Content,
@@ -16,6 +18,8 @@ const modalMap: Record<ProjectId, React.ComponentType> = {
     3: Project3Content,
     4: Project4Content,
     5: Project5Content,
+    6: Project6Content,
+    7: Project7Content,
 }
 
 const projects: {
@@ -32,9 +36,29 @@ const projects: {
         name: 'This Website',
         description:
             'Docker-containerised Next.js application using TailwindCSS for styling, hosted on Heroku with ' +
-            'GitHub Actions for CI/CD.',
+            'GitHub Actions for CI/CD. Includes a contact form and an AI chat assistant backed by a separate service.',
         tech: ['TypeScript', 'React', 'Next.js', 'Docker', 'CI/CD'],
         link: 'https://github.com/dbo-keeganpatton/personal-website-2.0',
+    },
+    {
+        id: 6,
+        category: 'AI Engineering',
+        name: 'AI Site Assistant',
+        description:
+            'The chat assistant on this site: a LangGraph agent with a guard model, tool calling over a ' +
+            'generated knowledge base, and a persistent daily spending cap. Streams answers from a FastAPI ' +
+            'service on Heroku.',
+        tech: ['Python', 'LangGraph', 'FastAPI', 'Postgres', 'Docker'],
+        link: 'https://github.com/dbo-keeganpatton/personal-website-2.0-agent-service',
+    },
+    {
+        id: 7,
+        category: 'AI Engineering',
+        name: 'Game Development Factory',
+        description:
+            'A software factory where AI agents build 2D games against human-approved designs, and quality is ' +
+            'a measured score: acceptance-criteria tests, input fuzzing and mutation testing, not an assertion.',
+        tech: ['Python', 'Godot', 'GDScript', 'Mutation Testing', 'Claude Code'],
     },
     {
         id: 1,

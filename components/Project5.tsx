@@ -10,7 +10,9 @@ export default function Project5Content() {
                     <p className="text-sm text-slate-400 leading-relaxed">
                         Personal workspace to test new things and advertise experience. This is the 3rd iteration —
                         built with Next.js and TailwindCSS, containerised via Docker, and deployed continuously
-                        through GitHub Actions CI/CD for fast, reproducible deployments.
+                        through GitHub Actions CI/CD for fast, reproducible deployments. It also hosts a contact form
+                        and an opt-in AI chat assistant, which talks to a separate service so the site keeps working
+                        even if the assistant does not (see AI Site Assistant).
                     </p>
                 </div>
 
@@ -28,6 +30,7 @@ export default function Project5Content() {
                         <li>TailwindCSS</li>
                         <li>Docker</li>
                         <li>GitHub Actions</li>
+                        <li>Nodemailer (contact form)</li>
                         <li>Linux</li>
                     </ol>
                 </div>

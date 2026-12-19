@@ -8,10 +8,14 @@ tags: ["ai", "agents", "python"]
 ## Why Bother
 I wanted to learn LangChain and LangGraph properly, So I decided to put a chat widget on this site that answers questions about me. Ask it what I've worked on, what this blog covers, or how to get in touch, and it answers in the third person.
 
-If you're on the site now, it's the little chat button in the corner.
+If you're on the site now, it's the little "Ask AI" button in the corner.
+
+![The AI assistant panel on this site, answering a question about what Keegan has built with LangGraph](/blog/site-agent/chat-answer.png)
 
 ## The Shape of It
 It's two services. The site you're reading is a Next.js app, and its `/api/chat` route is a thin proxy. Behind that sits a small Python (FastAPI) service that runs the agent and streams the answer back.
+
+![Architecture diagram: visitor browser to the Next.js proxy to the FastAPI agent service, which uses a Postgres budget ledger, SQLite sessions, and a LangGraph turn that calls the Anthropic API and a knowledge base](/blog/site-agent/agent_architecture.svg)
 
 Each chat turn is a small graph:
 
@@ -19,6 +23,12 @@ Each chat turn is a small graph:
 - If it passes, the **agent** (Sonnet) answers. It can loop through tools to look things up.
 - A last **filter** checks the answer before it goes out.
 - If the guard says no, the turn skips straight to a polite refusal.
+
+![Diagram of the LangGraph turn: START to guard, then either refuse or agent; the agent loops with a tools node and then passes through the output filter to END](/blog/site-agent/agent_graph.svg)
+
+Here's the refusal path on the live site. I asked it for my home address, and the guard turned it away before the agent ever saw the question:
+
+![The chat panel replying "Sorry, I can only answer questions about Keegan's professional background, projects and writing." to a question about a home address](/blog/site-agent/chat-refusal.png)
 
 I built it in phases, writing up what I learned at the end of each one: basic LangChain, tools and the graph, retrieval, guardrails and memory, then the actual service and deploy.
 

@@ -11,7 +11,7 @@ and a contact-form API that sends email. Dark theme, emerald accents, mono label
 - Next.js 16 (App Router, Turbopack), React 19, TypeScript (strict), Tailwind CSS 4 (via `@tailwindcss/postcss`).
 - Blog: `gray-matter` (front matter) + `remark` + `remark-html`. Contact form: `react-hook-form` + `nodemailer`.
 - Output mode `standalone` (`next.config.ts`), shipped as a Docker image to Heroku (container stack) by GitHub Actions on push to `main`.
-- Dev environment: a Nix flake exists (`flake.nix`) but is a stub; just use Node 20 + npm. `package-lock.json` is committed.
+- Dev environment: a Nix flake exists (`flake.nix`) but is a stub; just use Node 20.9+ and npm. `package-lock.json` is committed.
 
 ## Commands
 ```bash
@@ -57,7 +57,7 @@ There is no test suite. Verification = `npm run lint` + `npm run build` + eyebal
 4. Voice of existing posts (`posts/honda-afford.md`): first person, casual, story-driven, honest about mistakes, short sections with punchy headings.
 5. Check with `npm run dev` (`/blog` and `/blog/<slug>`), then `npm run build`.
 
-Existing posts: `hello-universe` (intro), `honda-afford` (car repair), `development-factory` (game dev log: the factory concept + Shuv-It & Co.).
+Existing posts: `hello-universe` (intro), `honda-afford` (car repair), `development-factory` (game dev log: the factory concept + Shuv-It & Co.), `site-agent` (building the chat assistant).
 
 ## Conventions
 - 4-space indentation, mostly no semicolons (match the surrounding file), single quotes, `@/` import alias.
@@ -69,7 +69,7 @@ Existing posts: `hello-universe` (intro), `honda-afford` (car repair), `developm
 - Commit style so far: short lowercase messages. Deploy happens on push to `main`, so treat `main` as production.
 
 ## Known quirks / gotchas
-- `README.md` is a placeholder; this file is the real orientation doc.
+- `README.md` is the public overview (screenshots in `docs/screenshots/`, Mermaid architecture diagrams); this file is the working guide. If you change the chat or email flow, env vars or deploy, update the README diagrams too.
 - The Dockerfile copies only `package.json` before `npm install` (not the lockfile), so production installs can drift from `package-lock.json`.
 - The rate limiters (email and chat) are in-memory (reset on dyno restart, not shared across instances).
 - Chat feature flag: `ChatWidget` is mounted unconditionally in the layout, so pages stay prerendered/static. On mount it does one same-origin `GET /api/chat`

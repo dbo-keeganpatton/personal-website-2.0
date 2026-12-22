@@ -1,5 +1,5 @@
 ---
-title: "Langraph & Agent Engineering"
+title: "LangGraph & Agent Engineering"
 date: "2026-12-19"
 description: "AI assistant for this site as a way to learn LangGraph."
 tags: ["ai", "agents", "python"]

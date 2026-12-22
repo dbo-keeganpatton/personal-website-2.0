@@ -22,8 +22,15 @@ database or CMS. Two API routes do the live work: one sends contact form mail, t
 service, [personal-website-2.0-agent-service](https://github.com/dbo-keeganpatton/personal-website-2.0-agent-service).
 
 ```mermaid
-flowchart LR
+flowchart TB
     V["Visitor's browser"]
+
+    subgraph site["This repo: Next.js on Heroku"]
+        MD[("posts/*.md")]
+        P["Prerendered pages, RSS feed,<br/>sitemap, robots"]
+        C["/api/chat<br/>20 messages an hour per IP"]
+        E["/api/email<br/>5 messages an hour per IP"]
+    end
 
     subgraph agent["Agent service: FastAPI on Heroku"]
         A["/v1/chat<br/>LangGraph agent"]
@@ -31,25 +38,15 @@ flowchart LR
         KB[("knowledge/<br/>generated from this site")]
     end
 
-    subgraph site["This repo: Next.js on Heroku"]
-        C["/api/chat<br/>20 messages an hour per IP"]
-        E["/api/email<br/>5 messages an hour per IP"]
-        MD[("posts/*.md")]
-        P["Prerendered pages<br/>home, blog, posts"]
-        F["RSS feed, sitemap, robots"]
-    end
-
+    V --> P
     V -->|chat widget| C
     V -->|contact form| E
-    V --> P
-    V --> F
+    MD --> P
     C -->|"Bearer key, streamed reply"| A
+    A --> AN["Anthropic API"]
     A --> PG
     A --> KB
-    A --> AN["Anthropic API"]
     E -->|nodemailer| G["Gmail"]
-    MD --> P
-    MD --> F
 ```
 
 ### What happens when someone uses the chat

@@ -47,9 +47,9 @@ flowchart LR
     MD --> F
     E -->|nodemailer| G["Gmail"]
     C -->|"Bearer key, streamed reply"| A
+    A --> AN["Anthropic API"]
     A --> KB
     A --> PG
-    A --> AN["Anthropic API"]
 ```
 
 ### What happens when someone uses the chat
@@ -70,14 +70,15 @@ sequenceDiagram
     B->>S: POST message
     Note over S: Check rate limit, body size and length
     S->>A: message + session, Bearer key, visitor IP
-    Note over A: Guard, agent and tools, then output filter
-    A-->>S: Event stream: status, delta, done
-    S-->>B: Same stream, plus the session cookie
 
-    alt Agent service rate limits the visitor
+    alt Normal reply
+        Note over A: Guard, agent and tools, then output filter
+        A-->>S: Event stream: status, delta, done
+        S-->>B: Same stream, plus the session cookie
+    else Visitor is over the agent service's limit
         A-->>S: 429
         S-->>B: 429, try again in a bit
-    else Service down, or 60 seconds pass with no reply
+    else Service down or no reply in 60 seconds
         S-->>B: 503, use the contact form
     end
 ```
@@ -90,11 +91,11 @@ If the agent service is down, only the chat is affected. How the agent itself wo
 Every push to `main` goes straight to production.
 
 ```mermaid
-flowchart LR
-    M["Push to main"] --> GH["GitHub Actions<br/>deploy.yml"]
-    GH --> D["Build Docker image<br/>(runs next build)"]
-    D --> R["Heroku<br/>container registry"]
-    R --> H["Release<br/>keeganpatton.dev"]
+flowchart TB
+    M["Push to main"] --> GH["GitHub Actions: deploy.yml"]
+    GH --> D["Build the Docker image (runs next build)"]
+    D --> R["Push to Heroku's container registry"]
+    R --> H["Release to keeganpatton.dev"]
 ```
 
 ## Stack

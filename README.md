@@ -25,31 +25,31 @@ service, [personal-website-2.0-agent-service](https://github.com/dbo-keeganpatto
 flowchart LR
     V["Visitor's browser"]
 
-    subgraph site["This repo: Next.js on Heroku"]
-        P["Prerendered pages<br/>home, blog, posts"]
-        F["RSS feed, sitemap, robots"]
-        E["/api/email<br/>5 messages an hour per IP"]
-        C["/api/chat<br/>20 messages an hour per IP"]
-        MD[("posts/*.md")]
-    end
-
     subgraph agent["Agent service: FastAPI on Heroku"]
         A["/v1/chat<br/>LangGraph agent"]
-        KB[("knowledge/<br/>generated from this site")]
         PG[("Postgres<br/>daily budget")]
+        KB[("knowledge/<br/>generated from this site")]
     end
 
+    subgraph site["This repo: Next.js on Heroku"]
+        C["/api/chat<br/>20 messages an hour per IP"]
+        E["/api/email<br/>5 messages an hour per IP"]
+        MD[("posts/*.md")]
+        P["Prerendered pages<br/>home, blog, posts"]
+        F["RSS feed, sitemap, robots"]
+    end
+
+    V -->|chat widget| C
+    V -->|contact form| E
     V --> P
     V --> F
-    V -->|contact form| E
-    V -->|chat widget| C
+    C -->|"Bearer key, streamed reply"| A
+    A --> PG
+    A --> KB
+    A --> AN["Anthropic API"]
+    E -->|nodemailer| G["Gmail"]
     MD --> P
     MD --> F
-    E -->|nodemailer| G["Gmail"]
-    C -->|"Bearer key, streamed reply"| A
-    A --> AN["Anthropic API"]
-    A --> KB
-    A --> PG
 ```
 
 ### What happens when someone uses the chat

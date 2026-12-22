@@ -9,10 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@types/nodemailer": "^7.0.1",
     "gray-matter": "^4.0.3",
     "next": "16.5.3",
-    "nodemailer": "^7.0.6",
+    "nodemailer": "^10.6.11",
     "postcss": "^8.5.6",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",

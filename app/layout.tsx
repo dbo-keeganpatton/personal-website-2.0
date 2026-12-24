@@ -1,7 +1,10 @@
 import './globals.css'
+import './season.css'
 import type { Metadata } from 'next'
 import CursorGlow from '@/components/CursorGlow'
 import ChatWidget from '@/components/ChatWidget'
+import SeasonDecor from '@/components/SeasonDecor'
+import { seasonScript } from '@/utils/season'
 
 export const metadata: Metadata = {
     metadataBase: new URL('https://keeganpatton.dev'),
@@ -33,7 +36,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
-        <html lang="en">
+        // The script below adds data-season to <html> before React hydrates, hence suppressHydrationWarning.
+        <html lang="en" suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: seasonScript }} />
+            </head>
             <body>
                 <a
                     href="#main-content"
@@ -41,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 >
                     Skip to content
                 </a>
+                <SeasonDecor />
                 <CursorGlow />
                 {children}
                 <ChatWidget />

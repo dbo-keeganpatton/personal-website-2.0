@@ -59,13 +59,16 @@ export default function Sidebar() {
 
             {/* ── Identity ────────────────────────────────── */}
             <div className="mb-6">
-                <h1 className="text-4xl lg:text-5xl font-bold text-white leading-[1.1] mb-3 name-glow">
+                <h1 className="relative text-4xl lg:text-5xl font-bold text-white leading-[1.1] mb-3 name-glow">
+                    <span className="season-hat" aria-hidden="true" />
                     Keegan<br className="hidden lg:block" />{' '}
                     <span className="lg:hidden"> </span>Patton
                 </h1>
                 <p className="text-emerald-400 text-sm font-mono flex items-center gap-2">
                     <span aria-hidden="true">❯</span>
-                    Hello There... 
+                    <span className="season-text-default">Hello There...</span>
+                    <span className="season-text-christmas">Merry Christmas...</span>
+                    <span className="season-text-new-year">Happy New Year...</span>
                     <span
                         className="inline-block w-[9px] h-[1.1em] bg-emerald-400 cursor-blink translate-y-[1px]"
                         aria-hidden="true"
@@ -116,7 +119,7 @@ export default function Sidebar() {
                 <button
                     onClick={() => setModalOpen(true)}
                     aria-label="Open contact form"
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded border border-emerald-800 text-emerald-400 text-sm hover:bg-emerald-950 hover:border-emerald-600 transition-colors duration-200"
+                    className="season-snow-cap w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded border border-emerald-800 text-emerald-400 text-sm hover:bg-emerald-950 hover:border-emerald-600 transition-colors duration-200"
                 >
                     <Image src="/mail-svgrepo-com.svg" alt="" width={18} height={18} unoptimized />
                     Get in touch

@@ -104,7 +104,7 @@ export default function Projects() {
 
     return (
         <section id="projects">
-            <h2 className="text-[11px] font-mono tracking-[0.2em] uppercase text-slate-600 mb-12">
+            <h2 className="season-label text-[11px] font-mono tracking-[0.2em] uppercase text-slate-600 mb-12">
                 Projects
             </h2>
 

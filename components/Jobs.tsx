@@ -46,7 +46,7 @@ const jobs = [
 export default function Jobs() {
     return (
         <section id="experience" className="mb-24">
-            <h2 className="text-[11px] font-mono tracking-[0.2em] uppercase text-slate-600 mb-12">
+            <h2 className="season-label text-[11px] font-mono tracking-[0.2em] uppercase text-slate-600 mb-12">
                 Experience
             </h2>
 

@@ -33,6 +33,7 @@ There is no test suite. Verification = `npm run lint` + `npm run build` + eyebal
 | `app/api/email/route.tsx` | Contact form endpoint: validation, length caps, in-memory rate limit (5/hr/IP), nodemailer. Env: `APPEMAIL`, `APPPASSWORD` (never commit) |
 | `app/api/chat/route.ts` | Chat proxy (`GET` = feature-flag probe; `POST` = chat): validates `{message}` (1..1000), in-memory rate limit (20/hr/IP, LRU-capped at 10k IPs), 8 KB body cap, `Cache-Control: no-store` on every response, forwards to the agent service (`AGENT_SERVICE_URL`/`/v1/chat`, Bearer key, `X-Client-IP`, cookie `agent_session` as `session`), streams the SSE body through, 60s upstream timeout. Upstream 429 passes through; everything else -> friendly 503. Never logs message text/answers. Contract: `agent_engineering_testing/docs/api-contract.md` |
 | `app/layout.tsx`, `app/globals.css` | Root layout/metadata (mounts `ChatWidget`, which self-disables via `GET /api/chat`); global styles incl. `.prose-blog` typography for posts |
+| `utils/season.ts`, `app/season.css`, `components/SeasonDecor.tsx`, `public/season/` | Date-scheduled seasonal themes (Christmas, New Year's); see "Seasonal themes" below |
 | `components/` | `Sidebar`, `Jobs`, `Projects` + `Project1..7` (modal content; diagrams are hand-written SVGs in `public/`), `ProjectModal`, `EmailModal`, `CursorGlow`, `ScrollReveal`, `ChatWidget` (floating AI chat panel; client component, plain-text rendering, manual SSE parsing; final answer announced once via an sr-only live region, not streamed) |
 | `posts/*.md` | Blog posts. Filename = slug |
 | `public/blog/<slug>/` | Images for a post, referenced as `/blog/<slug>/file.ext` |
@@ -58,6 +59,13 @@ There is no test suite. Verification = `npm run lint` + `npm run build` + eyebal
 5. Check with `npm run dev` (`/blog` and `/blog/<slug>`), then `npm run build`.
 
 Existing posts: `hello-universe` (intro), `honda-afford` (car repair), `development-factory` (game dev log: the factory concept + Shuv-It & Co.), `site-agent` (building the chat assistant).
+
+## Seasonal themes
+- `utils/season.ts` holds the schedule (US Central, start included, end not) and the inline script that the layout puts in `<head>`.
+  The script sets `data-season` on `<html>` in the visitor's browser, so themes change on their dates with no deploy and pages stay prerendered.
+- `app/season.css` styles each season off that attribute. With no `data-season` nothing in it applies and the site looks as usual.
+- Current run: Christmas until Dec 31, 2026, then New Year's through Jan 2, 2027. It is one-time; add rows to `SCHEDULE` to run it again.
+- Preview a theme from the browser console: `document.documentElement.dataset.season = 'new-year'` (or `'christmas'`).
 
 ## Conventions
 - 4-space indentation, mostly no semicolons (match the surrounding file), single quotes, `@/` import alias.

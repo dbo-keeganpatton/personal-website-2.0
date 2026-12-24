@@ -1,0 +1,174 @@
+/* Seasonal themes. Everything here is inert until <html> has a data-season, which utils/season.ts sets by date.
+   To preview one, run this in the browser console: document.documentElement.dataset.season = 'new-year' */
+
+/* ── Pieces, hidden outside a season ─────────────── */
+.season-sky,
+.season-garland,
+.season-hat,
+.season-text-christmas,
+.season-text-new-year { display: none; }
+
+[data-season] .season-hat { display: block; }
+[data-season='christmas'] .season-text-christmas,
+[data-season='new-year'] .season-text-new-year { display: inline; }
+[data-season] .season-text-default { display: none; }
+
+/* Behind the content, so nothing falls across the text */
+[data-season] .season-sky {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ── Falling snow / confetti: three depths, each moving down by exactly one tile ── */
+.season-fall {
+  position: absolute;
+  inset: calc(-1 * var(--tile)) 0 0;
+  background-size: var(--tile) var(--tile);
+  animation: season-fall var(--speed) linear infinite;
+}
+.season-fall-far  { --tile: 260px; --speed: 26s; opacity: 0.35; }
+.season-fall-mid  { --tile: 340px; --speed: 20s; opacity: 0.45; }
+.season-fall-near { --tile: 440px; --speed: 15s; opacity: 0.55; }
+
+@keyframes season-fall {
+  to { transform: translateY(var(--tile)); }
+}
+
+[data-season='christmas'] .season-fall-far  { background-image: url('/season/snow-far.svg'); }
+[data-season='christmas'] .season-fall-mid  { background-image: url('/season/snow-mid.svg'); }
+[data-season='christmas'] .season-fall-near { background-image: url('/season/snow-near.svg'); }
+[data-season='new-year'] .season-fall-far   { background-image: url('/season/confetti-far.svg'); }
+[data-season='new-year'] .season-fall-mid   { background-image: url('/season/confetti-mid.svg'); }
+[data-season='new-year'] .season-fall-near  { background-image: url('/season/confetti-near.svg'); }
+
+/* ── Garland across the top: a wire, plus two sets of lights that take turns ── */
+[data-season] .season-garland {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 40px;
+  background: url('/season/wire.svg') repeat-x;
+  pointer-events: none;
+}
+[data-season] .season-garland::before,
+[data-season] .season-garland::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  animation: season-twinkle 2.4s ease-in-out infinite alternate;
+}
+[data-season] .season-garland::after { animation-delay: -2.4s; }
+[data-season='christmas'] .season-garland::before { background: url('/season/bulbs-a.svg') repeat-x; }
+[data-season='christmas'] .season-garland::after  { background: url('/season/bulbs-b.svg') repeat-x; }
+[data-season='new-year'] .season-garland::before  { background: url('/season/flags-a.svg') repeat-x; }
+[data-season='new-year'] .season-garland::after   { background: url('/season/flags-b.svg') repeat-x; }
+
+@keyframes season-twinkle {
+  from { opacity: 1; }
+  to   { opacity: 0.4; }
+}
+
+/* ── Hat on the K of the name ────────────────────── */
+.season-hat {
+  position: absolute;
+  top: -0.42em;
+  left: -0.2em;
+  width: 0.72em;
+  height: 0.6em;
+  background: center bottom / contain no-repeat;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+[data-season='christmas'] .season-hat { background-image: url('/season/santa-hat.svg'); }
+[data-season='new-year'] .season-hat  { background-image: url('/season/party-hat.svg'); }
+
+/* ── Christmas: keeps the green, adds red, gold and snow ── */
+[data-season='christmas'] .name-glow { text-shadow: 0 0 40px rgba(248, 113, 113, 0.35); }
+[data-season='christmas'] .cursor-glow { background-color: rgba(185, 28, 28, 0.6); }
+[data-season='christmas'] .cursor-blink { background-color: #ef4444; }
+[data-season='christmas'] .season-label { color: #d4a72c; }
+[data-season='christmas'] .season-snow-cap { position: relative; }
+[data-season='christmas'] .season-snow-cap::before {
+  content: '';
+  position: absolute;
+  inset: -8px 2px auto;
+  height: 12px;
+  background: url('/season/snow-cap.svg') repeat-x;
+  pointer-events: none;
+}
+@media (min-width: 64rem) {
+  /* Candy cane line between the columns (the header is sticky at this width, so it anchors the line) */
+  [data-season='christmas'] .season-divider::after {
+    content: '';
+    position: absolute;
+    inset: 0 -1px 0 auto;
+    width: 2px;
+    background: repeating-linear-gradient(to bottom, rgba(220, 38, 38, 0.7) 0 14px, rgba(226, 232, 240, 0.5) 14px 28px);
+    pointer-events: none;
+  }
+}
+
+/* ── New Year's: the emerald accents turn gold ───── */
+[data-season='new-year'] {
+  --color-emerald-300: #fde68a;
+  --color-emerald-400: #fbbf24;
+  --color-emerald-500: #dfa520;
+  --color-emerald-600: #b98514;
+  --color-emerald-700: #a3761a;
+  --color-emerald-800: #7a5a14;
+  --color-emerald-900: #4f3a0f;
+  --color-emerald-950: #271d08;
+}
+[data-season='new-year'] .name-glow { text-shadow: 0 0 40px rgba(251, 191, 36, 0.35); }
+[data-season='new-year'] .season-label { color: #d4a72c; }
+[data-season='new-year'] .prose-blog a { color: #fbbf24; }
+[data-season='new-year'] .prose-blog a:hover { color: #fde68a; }
+[data-season='new-year'] .prose-blog :not(pre) > code {
+  background: #1f1808;
+  border-color: #4f3a0f;
+  color: #fbbf24;
+}
+[data-season='new-year'] .prose-blog img,
+[data-season='new-year'] .prose-blog blockquote { border-color: #4f3a0f; }
+
+/* Fireworks */
+.season-burst { display: none; }
+[data-season='new-year'] .season-burst {
+  display: block;
+  position: absolute;
+  width: 160px;
+  height: 160px;
+  background: url('/season/burst.svg') center / contain no-repeat;
+  opacity: 0;
+  animation: season-burst 7s ease-out var(--delay, 0s) infinite;
+}
+.season-burst-1 { top: 52%; left: 27%; }
+.season-burst-2 { top: 5%;  left: 76%; --delay: -1.8s; }
+.season-burst-3 { top: 70%; left: 86%; --delay: -3.5s; }
+.season-burst-4 { top: 6%;  left: 28%; --delay: -5.2s; }
+
+@keyframes season-burst {
+  0%   { opacity: 0;   transform: scale(0.1); }
+  6%   { opacity: 0.45; }
+  25%  { opacity: 0;   transform: scale(1); }
+  100% { opacity: 0;   transform: scale(1); }
+}
+
+/* ── Less motion: the same scene, held still ─────── */
+@media (prefers-reduced-motion: reduce) {
+  .season-fall,
+  [data-season] .season-garland::before,
+  [data-season] .season-garland::after { animation: none; }
+  [data-season='new-year'] .season-burst { animation: none; opacity: 0.2; }
+}
+
+@media print {
+  [data-season] .season-sky,
+  [data-season] .season-garland,
+  [data-season] .season-hat { display: none; }
+}

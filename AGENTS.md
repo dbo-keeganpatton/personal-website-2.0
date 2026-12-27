@@ -64,8 +64,12 @@ Existing posts: `hello-universe` (intro), `honda-afford` (car repair), `developm
 - `utils/season.ts` holds the schedule (US Central, start included, end not) and the inline script that the layout puts in `<head>`.
   The script sets `data-season` on `<html>` in the visitor's browser, so themes change on their dates with no deploy and pages stay prerendered.
 - `app/season.css` styles each season off that attribute. With no `data-season` nothing in it applies and the site looks as usual.
-- Current run: Christmas until Dec 31, 2026, then New Year's through Jan 2, 2027. It is one-time; add rows to `SCHEDULE` to run it again.
-- Preview a theme from the browser console: `document.documentElement.dataset.season = 'new-year'` (or `'christmas'`).
+- Seasons: `christmas`, `new-year`, `valentines`, `st-patricks`, `easter`, `july-4`. Only Christmas and New Year's change the greeting text; the rest are visual only.
+- Schedule is hand-listed (Easter moves; offset is -06:00 in winter, -05:00 from mid-March): Christmas/New Year's 2026-27, then Valentine's (Feb 10-14),
+  St. Patrick's (Mar 14-17), Easter (Mon before through Easter Monday) and July 4th (Jun 30-Jul 5) for 2027 and 2028. Add rows to extend; first match wins.
+- Art is pixel-style SVG in `public/season/` (falling layers `*-far/mid/near`, garland `*-a/b`, a hat on the "K", `burst*.svg`). Each new season's accent palette
+  overrides the `--color-emerald-*` vars plus `--season-*` vars (blog links, code, borders) in `season.css`.
+- Preview a theme from the browser console: `document.documentElement.dataset.season = 'valentines'` (or any name above).
 
 ## Conventions
 - 4-space indentation, mostly no semicolons (match the surrounding file), single quotes, `@/` import alias.

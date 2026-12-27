@@ -1,5 +1,6 @@
 /* Seasonal themes. Everything here is inert until <html> has a data-season, which utils/season.ts sets by date.
-   To preview one, run this in the browser console: document.documentElement.dataset.season = 'new-year' */
+   To preview one, run this in the browser console: document.documentElement.dataset.season = 'new-year'
+   Names: christmas, new-year, valentines, st-patricks, easter, july-4 */
 
 /* ── Pieces, hidden outside a season ─────────────── */
 .season-sky,
@@ -11,7 +12,9 @@
 [data-season] .season-hat { display: block; }
 [data-season='christmas'] .season-text-christmas,
 [data-season='new-year'] .season-text-new-year { display: inline; }
-[data-season] .season-text-default { display: none; }
+/* Only Christmas and New Year's swap the greeting; the other seasons are visual only */
+[data-season='christmas'] .season-text-default,
+[data-season='new-year'] .season-text-default { display: none; }
 
 /* Behind the content, so nothing falls across the text */
 [data-season] .season-sky {
@@ -44,6 +47,17 @@
 [data-season='new-year'] .season-fall-far   { background-image: url('/season/confetti-far.svg'); }
 [data-season='new-year'] .season-fall-mid   { background-image: url('/season/confetti-mid.svg'); }
 [data-season='new-year'] .season-fall-near  { background-image: url('/season/confetti-near.svg'); }
+[data-season='valentines'] .season-fall-far  { background-image: url('/season/hearts-far.svg'); }
+[data-season='valentines'] .season-fall-mid  { background-image: url('/season/hearts-mid.svg'); }
+[data-season='valentines'] .season-fall-near { background-image: url('/season/hearts-near.svg'); }
+[data-season='st-patricks'] .season-fall-far  { background-image: url('/season/clovers-far.svg'); }
+[data-season='st-patricks'] .season-fall-mid  { background-image: url('/season/clovers-mid.svg'); }
+[data-season='st-patricks'] .season-fall-near { background-image: url('/season/clovers-near.svg'); }
+[data-season='easter'] .season-fall-far  { background-image: url('/season/petals-far.svg'); }
+[data-season='easter'] .season-fall-mid  { background-image: url('/season/petals-mid.svg'); }
+[data-season='easter'] .season-fall-near { background-image: url('/season/petals-near.svg'); }
+/* July 4th has fireworks instead of anything falling */
+[data-season='july-4'] .season-fall { display: none; }
 
 /* ── Garland across the top: a wire, plus two sets of lights that take turns ── */
 [data-season] .season-garland {
@@ -67,6 +81,14 @@
 [data-season='christmas'] .season-garland::after  { background: url('/season/bulbs-b.svg') repeat-x; }
 [data-season='new-year'] .season-garland::before  { background: url('/season/flags-a.svg') repeat-x; }
 [data-season='new-year'] .season-garland::after   { background: url('/season/flags-b.svg') repeat-x; }
+[data-season='valentines'] .season-garland::before  { background: url('/season/hearts-a.svg') repeat-x; }
+[data-season='valentines'] .season-garland::after   { background: url('/season/hearts-b.svg') repeat-x; }
+[data-season='st-patricks'] .season-garland::before { background: url('/season/clover-a.svg') repeat-x; }
+[data-season='st-patricks'] .season-garland::after  { background: url('/season/clover-b.svg') repeat-x; }
+[data-season='easter'] .season-garland::before      { background: url('/season/eggs-a.svg') repeat-x; }
+[data-season='easter'] .season-garland::after       { background: url('/season/eggs-b.svg') repeat-x; }
+[data-season='july-4'] .season-garland::before      { background: url('/season/bunting-a.svg') repeat-x; }
+[data-season='july-4'] .season-garland::after       { background: url('/season/bunting-b.svg') repeat-x; }
 
 @keyframes season-twinkle {
   from { opacity: 1; }
@@ -86,6 +108,10 @@
 }
 [data-season='christmas'] .season-hat { background-image: url('/season/santa-hat.svg'); }
 [data-season='new-year'] .season-hat  { background-image: url('/season/party-hat.svg'); }
+[data-season='valentines'] .season-hat  { background-image: url('/season/heart-hat.svg'); }
+[data-season='st-patricks'] .season-hat { background-image: url('/season/leprechaun-hat.svg'); }
+[data-season='easter'] .season-hat      { background-image: url('/season/bunny-ears.svg'); }
+[data-season='july-4'] .season-hat      { background-image: url('/season/top-hat.svg'); }
 
 /* ── Christmas: keeps the green, adds red, gold and snow ── */
 [data-season='christmas'] .name-glow { text-shadow: 0 0 40px rgba(248, 113, 113, 0.35); }
@@ -136,9 +162,99 @@
 [data-season='new-year'] .prose-blog img,
 [data-season='new-year'] .prose-blog blockquote { border-color: #4f3a0f; }
 
-/* Fireworks */
+/* ── Valentine's, St. Patrick's, Easter, July 4th ─
+   Each swaps the emerald accents for its own palette, then the shared rules below use --season-* for the pieces
+   (blog links, code, borders) that globals.css colours directly. */
+[data-season='valentines'] {
+  --color-emerald-300: #fda4af;
+  --color-emerald-400: #fb7185;
+  --color-emerald-500: #f43f5e;
+  --color-emerald-600: #e11d48;
+  --color-emerald-700: #be123c;
+  --color-emerald-800: #9f1239;
+  --color-emerald-900: #881337;
+  --color-emerald-950: #4c0519;
+  --season-link: #fb7185;
+  --season-link-hover: #fda4af;
+  --season-border: #881337;
+  --season-code-bg: #1f0a10;
+  --season-glow: rgba(251, 113, 133, 0.35);
+  --season-label: #f9a8d4;
+}
+/* St. Patrick's keeps a truer green and adds gold */
+[data-season='st-patricks'] {
+  --color-emerald-300: #86efac;
+  --color-emerald-400: #4ade80;
+  --color-emerald-500: #22c55e;
+  --color-emerald-600: #16a34a;
+  --color-emerald-700: #15803d;
+  --color-emerald-800: #166534;
+  --color-emerald-900: #14532d;
+  --color-emerald-950: #052e16;
+  --season-link: #4ade80;
+  --season-link-hover: #86efac;
+  --season-border: #14532d;
+  --season-code-bg: #08170d;
+  --season-glow: rgba(251, 191, 36, 0.3);
+  --season-label: #d4a72c;
+}
+/* Easter: pastel lavender */
+[data-season='easter'] {
+  --color-emerald-300: #ddd6fe;
+  --color-emerald-400: #c4b5fd;
+  --color-emerald-500: #a78bfa;
+  --color-emerald-600: #8b6cf0;
+  --color-emerald-700: #7556d6;
+  --color-emerald-800: #5b43a8;
+  --color-emerald-900: #3b2a73;
+  --color-emerald-950: #1e153a;
+  --season-link: #c4b5fd;
+  --season-link-hover: #ddd6fe;
+  --season-border: #3b2a73;
+  --season-code-bg: #120e24;
+  --season-glow: rgba(196, 181, 253, 0.35);
+  --season-label: #f9a8d4;
+}
+/* July 4th: blue accents, red labels */
+[data-season='july-4'] {
+  --color-emerald-300: #93c5fd;
+  --color-emerald-400: #60a5fa;
+  --color-emerald-500: #3b82f6;
+  --color-emerald-600: #2563eb;
+  --color-emerald-700: #1d4ed8;
+  --color-emerald-800: #1e40af;
+  --color-emerald-900: #1e3a8a;
+  --color-emerald-950: #172554;
+  --season-link: #60a5fa;
+  --season-link-hover: #93c5fd;
+  --season-border: #1e3a8a;
+  --season-code-bg: #0a1126;
+  --season-glow: rgba(239, 68, 68, 0.3);
+  --season-label: #f87171;
+}
+
+[data-season='valentines'] .name-glow,
+[data-season='st-patricks'] .name-glow,
+[data-season='easter'] .name-glow,
+[data-season='july-4'] .name-glow { text-shadow: 0 0 40px var(--season-glow); }
+[data-season='valentines'] .season-label,
+[data-season='st-patricks'] .season-label,
+[data-season='easter'] .season-label,
+[data-season='july-4'] .season-label { color: var(--season-label); }
+:is([data-season='valentines'], [data-season='st-patricks'], [data-season='easter'], [data-season='july-4']) .prose-blog a { color: var(--season-link); }
+:is([data-season='valentines'], [data-season='st-patricks'], [data-season='easter'], [data-season='july-4']) .prose-blog a:hover { color: var(--season-link-hover); }
+:is([data-season='valentines'], [data-season='st-patricks'], [data-season='easter'], [data-season='july-4']) .prose-blog :not(pre) > code {
+  background: var(--season-code-bg);
+  border-color: var(--season-border);
+  color: var(--season-link);
+}
+:is([data-season='valentines'], [data-season='st-patricks'], [data-season='easter'], [data-season='july-4']) .prose-blog img,
+:is([data-season='valentines'], [data-season='st-patricks'], [data-season='easter'], [data-season='july-4']) .prose-blog blockquote { border-color: var(--season-border); }
+
+/* Fireworks (New Year's gold, July 4th red, white and blue) */
 .season-burst { display: none; }
-[data-season='new-year'] .season-burst {
+[data-season='new-year'] .season-burst,
+[data-season='july-4'] .season-burst {
   display: block;
   position: absolute;
   width: 160px;
@@ -147,6 +263,7 @@
   opacity: 0;
   animation: season-burst 7s ease-out var(--delay, 0s) infinite;
 }
+[data-season='july-4'] .season-burst { background-image: url('/season/burst-patriotic.svg'); }
 .season-burst-1 { top: 52%; left: 27%; }
 .season-burst-2 { top: 5%;  left: 76%; --delay: -1.8s; }
 .season-burst-3 { top: 70%; left: 86%; --delay: -3.5s; }
@@ -164,7 +281,8 @@
   .season-fall,
   [data-season] .season-garland::before,
   [data-season] .season-garland::after { animation: none; }
-  [data-season='new-year'] .season-burst { animation: none; opacity: 0.2; }
+  [data-season='new-year'] .season-burst,
+  [data-season='july-4'] .season-burst { animation: none; opacity: 0.2; }
 }
 
 @media print {
